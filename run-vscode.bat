@@ -1,7 +1,7 @@
 @echo off
 setlocal enabledelayedexpansion
 
-:: Extraer la unidad de la ruta completa del propio script (%~dp0 -> primeros 2 caracteres)
+:: Extraer la unidad de la ruta completa del propio script
 set "SCRIPT_DRIVE=%~dp0"
 set "SCRIPT_DRIVE=%SCRIPT_DRIVE:~0,2%"
 
@@ -14,6 +14,19 @@ set "BASE=%BASE:\=%"
 
 set "JAVA_HOME=%BASE%\vscode\jdk17"
 set "PATH=%JAVA_HOME%\bin;%BASE%\vscode\MinGW\bin;%PATH%"
+
+:: Agregar al PATH las carpetas de tools que contienen ejecutables
+set "TOOLS_DIR=%BASE%\vscode\tools"
+
+if exist "%TOOLS_DIR%\" (
+    :: Revisar también la carpeta tools
+    call :ADD_TOOL_DIR "%TOOLS_DIR%"
+
+    :: Recorrer todas sus subcarpetas
+    for /r "%TOOLS_DIR%" /d %%D in (*) do (
+        call :ADD_TOOL_DIR "%%~fD"
+    )
+)
 
 set "WS_DIR=%BASE%\vscode\Workspace"
 
@@ -39,7 +52,7 @@ if exist "%VSCODE_STORAGE%" (
     )
 )
 
-:: Normalizar la ruta devuelta (convertir / a \) y verificar si el archivo existe
+:: Normalizar la ruta devuelta y verificar si el archivo existe
 if defined LAST_WS (
     set "LAST_WS=!LAST_WS:/=\!"
     if exist "!LAST_WS!" (
@@ -94,3 +107,15 @@ set "SELECTED_WS=!FILE_%CHOICE%!"
 
 :LAUNCH
 start "" "%BASE%\vscode\vscode\Code.exe" "%SELECTED_WS%"
+goto :EOF
+
+:: Agregar la carpeta una sola vez si contiene alguno de estos archivos
+:ADD_TOOL_DIR
+if exist "%~1\*.exe" goto :ADD_TO_PATH
+if exist "%~1\*.bat" goto :ADD_TO_PATH
+if exist "%~1\*.cmd" goto :ADD_TO_PATH
+exit /b
+
+:ADD_TO_PATH
+set "PATH=%PATH%;%~1"
+exit /b
